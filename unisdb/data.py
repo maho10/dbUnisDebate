@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import streamlit as st
 
 from unisdb.db import connect
@@ -18,3 +20,9 @@ def load_societies() -> list[dict]:
 
 def refresh_societies():
     load_societies.clear()
+
+
+def add_suggestion(suggestion: dict):
+    """Store a user suggestion for an admin to review; it never touches `societies` directly."""
+    doc = {**suggestion, "status": "pending", "created_at": datetime.now(timezone.utc)}
+    get_db()["suggestions"].insert_one(doc)

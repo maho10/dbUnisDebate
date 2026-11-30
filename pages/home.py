@@ -1,18 +1,21 @@
+from collections import Counter
+
 import streamlit as st
 
 from unisdb.i18n import t
 from unisdb.search import search
 from unisdb.text import normalize
-from unisdb.ui import add_info_footer, society_card, societies_or_stop
+from unisdb.ui import add_info_footer, country_label, societies_or_stop, society_row
 
 TYPES = ["universidad", "escolar", "independiente"]
 RESULT_LIMIT = 30
+CARDS_PER_ROW = 6
 
 societies = societies_or_stop()
-countries = sorted({s["country"] for s in societies if s["country"]})
+country_counts = Counter(s["country"] for s in societies if s["country"])
 
 st.title(t("app_title"))
-st.caption(t("loaded_summary", societies=len(societies), countries=len(countries)))
+st.caption(t("loaded_summary", societies=len(societies), countries=len(country_counts)))
 
 # Keep the query in the URL so a search can be shared as a link.
 if "query" not in st.session_state:
@@ -24,13 +27,31 @@ if query.strip():
 else:
     st.query_params.pop("q", None)
 
-left, middle, right = st.columns([2, 2, 1], vertical_alignment="bottom")
-country_filter = left.multiselect(t("filter_country"), countries)
-type_filter = middle.pills(t("filter_type"), TYPES, selection_mode="multi", format_func=lambda x: t(f"type_{x}"))
+# Country cards double as the country filter: click to select, click again to clear.
+if "selected_countries" not in st.session_state:
+    st.session_state.selected_countries = set()
+
+
+def toggle_country(country: str):
+    st.session_state.selected_countries ^= {country}
+
+
+st.subheader(t("countries_heading"))
+by_count = sorted(country_counts.items(), key=lambda kv: (-kv[1], normalize(kv[0])))
+for start in range(0, len(by_count), CARDS_PER_ROW):
+    for col, (country, count) in zip(st.columns(CARDS_PER_ROW), by_count[start:start + CARDS_PER_ROW]):
+        selected = country in st.session_state.selected_countries
+        col.button(country_label(country, count), key=f"country_{country}", width="stretch",
+                   type="primary" if selected else "secondary", on_click=toggle_country, args=(country,))
+
+st.subheader(t("societies_heading"))
+left, right = st.columns([4, 1], vertical_alignment="bottom")
+type_filter = left.pills(t("filter_type"), TYPES, selection_mode="multi", format_func=lambda x: t(f"type_{x}"))
 verified_only = right.toggle(t("filter_verified"))
 
+selected_countries = st.session_state.selected_countries
 pool = [s for s in societies
-        if (not country_filter or s["country"] in country_filter)
+        if (not selected_countries or s["country"] in selected_countries)
         and (not type_filter or s["type"] in type_filter)
         and (not verified_only or s["verified"])]
 
@@ -40,10 +61,10 @@ if query.strip():
     if not matches:
         st.info(t("no_results", query=query.strip()), icon=":material/search_off:")
     for m in matches:
-        society_card(m.society, matched=m.matched)
+        society_row(m.society, matched=m.matched)
 else:
     st.caption(t("showing_all", count=len(pool)))
     for s in sorted(pool, key=lambda s: normalize(s["society"]["name"])):
-        society_card(s)
+        society_row(s)
 
 add_info_footer()
