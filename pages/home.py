@@ -45,16 +45,21 @@ for start in range(0, len(by_count), CARDS_PER_ROW):
                    type="primary" if selected else "secondary", on_click=toggle_country, args=(country,))
 
 st.subheader(t("societies_heading"))
-left, middle, right = st.columns([3, 1, 1], vertical_alignment="bottom")
+left, right = st.columns([4, 1], vertical_alignment="bottom")
 type_filter = left.pills(t("filter_type"), TYPES, selection_mode="multi", format_func=lambda x: t(f"type_{x}"))
-decentralized_only = middle.toggle(t("filter_decentralized"))
 verified_only = right.toggle(t("filter_verified"))
+# DECENTRALIZED (hidden until the criteria are clear): swap in these lines instead of the three above.
+# left, middle, right = st.columns([3, 1, 1], vertical_alignment="bottom")
+# type_filter = left.pills(t("filter_type"), TYPES, selection_mode="multi", format_func=lambda x: t(f"type_{x}"))
+# decentralized_only = middle.toggle(t("filter_decentralized"))
+# verified_only = right.toggle(t("filter_verified"))
 
 selected_countries = st.session_state.selected_countries
 pool = [s for s in societies
         if (not selected_countries or s["country"] in selected_countries)
         and (not type_filter or s["type"] in type_filter)
-        and (not decentralized_only or s.get("decentralized"))
+        # DECENTRALIZED (hidden until the criteria are clear):
+        # and (not decentralized_only or s.get("decentralized"))
         and (not verified_only or s["verified"])]
 
 if query.strip():
