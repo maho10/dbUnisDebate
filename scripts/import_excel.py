@@ -18,6 +18,7 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from unisdb.records import TYPES  # noqa: E402
 from unisdb.text import clean, compact, normalize  # noqa: E402
 
 DEFAULT_EXCEL = ROOT / "INSTITUCIONES DEBATE - OFICIAL 2026.xlsx"
@@ -99,7 +100,7 @@ def build_report(records: list[dict]) -> tuple[str, bool]:
     lines = ["# Import report", "", f"- Records: **{len(records)}**",
              f"- Verified: {sum(r['verified'] for r in records)}",
              f"- Types: " + ", ".join(f"{t} {sum(r['type'] == t for r in records)}"
-                                     for t in ("universidad", "escolar", "independiente")), ""]
+                                     for t in TYPES), ""]
 
     def section(title, items, note=""):
         lines.append(f"## {title} ({len(items)})")

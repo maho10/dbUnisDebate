@@ -3,11 +3,11 @@ from collections import Counter
 import streamlit as st
 
 from unisdb.i18n import t
+from unisdb.records import TYPES
 from unisdb.search import search
 from unisdb.text import normalize
 from unisdb.ui import add_info_footer, country_label, societies_or_stop, society_row
 
-TYPES = ["universidad", "escolar", "independiente"]
 RESULT_LIMIT = 30
 CARDS_PER_ROW = 6
 
@@ -45,14 +45,16 @@ for start in range(0, len(by_count), CARDS_PER_ROW):
                    type="primary" if selected else "secondary", on_click=toggle_country, args=(country,))
 
 st.subheader(t("societies_heading"))
-left, right = st.columns([4, 1], vertical_alignment="bottom")
+left, middle, right = st.columns([3, 1, 1], vertical_alignment="bottom")
 type_filter = left.pills(t("filter_type"), TYPES, selection_mode="multi", format_func=lambda x: t(f"type_{x}"))
+decentralized_only = middle.toggle(t("filter_decentralized"))
 verified_only = right.toggle(t("filter_verified"))
 
 selected_countries = st.session_state.selected_countries
 pool = [s for s in societies
         if (not selected_countries or s["country"] in selected_countries)
         and (not type_filter or s["type"] in type_filter)
+        and (not decentralized_only or s.get("decentralized"))
         and (not verified_only or s["verified"])]
 
 if query.strip():

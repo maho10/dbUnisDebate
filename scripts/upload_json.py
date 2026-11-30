@@ -7,10 +7,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from unisdb.db import connect, read_local_secrets  # noqa: E402
+from unisdb.records import TYPES  # noqa: E402
 from unisdb.text import compact  # noqa: E402
 
 JSON_FILE = ROOT / "data" / "societies.json"
-TYPES = {"universidad", "escolar", "independiente"}
 
 
 def validate(records: list[dict]) -> list[str]:
@@ -24,7 +24,7 @@ def validate(records: list[dict]) -> list[str]:
         else:
             seen[compact(r["code"])] = r["code"]
         if r.get("type") not in TYPES:
-            errors.append(f"{where}: type must be one of {sorted(TYPES)}, got {r.get('type')!r}")
+            errors.append(f"{where}: type must be one of {TYPES}, got {r.get('type')!r}")
         if not r.get("society", {}).get("name"):
             errors.append(f"{where}: missing society name")
     return errors

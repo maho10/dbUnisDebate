@@ -65,6 +65,7 @@ def society_summary(society: dict):
             (t("field_institution_acronym"), society["institution"]["acronym"]),
             (t("field_country"), society["country"]),
             (t("field_type"), t(f"type_{society['type']}")),
+            (t("field_decentralized"), t("yes") if society.get("decentralized") else t("no")),
             (t("other_codes"), ", ".join(other_codes(society))),
         ]
         st.markdown("\n".join(f"- {label}: {value or '—'}" for label, value in rows))
@@ -160,6 +161,8 @@ elif kind == "correction":
                                      index=country_options.index(society["country"]) if society["country"] else None)
             kind_of = right.selectbox(t("field_type"), TYPES, index=TYPES.index(society["type"]),
                                       format_func=lambda x: t(f"type_{x}"))
+            decentralized = st.checkbox(t("field_decentralized"), value=bool(society.get("decentralized")),
+                                        help=t("field_decentralized_help"))
             note = st.text_area(t("field_note"), help=t("field_note_help"), height=80)
             contact = contact_fields(nonce)
             sent = st.form_submit_button(t("submit"), type="primary", icon=":material/send:")
@@ -179,6 +182,8 @@ elif kind == "correction":
                 changes["country"] = clean(country or "")
             if kind_of != society["type"]:
                 changes["type"] = kind_of
+            if decentralized != bool(society.get("decentralized")):
+                changes["decentralized"] = decentralized
             if not changes and not clean(note):
                 errors.append(t("err_no_changes"))
             submit({"kind": "correction", "target_code": target, "changes": changes, "note": clean(note)},
@@ -228,6 +233,7 @@ else:  # new_society
         country = right.selectbox(t("field_country") + " *", countries, index=None, accept_new_options=True)
         kind_of = left.selectbox(t("field_type") + " *", TYPES, index=None, format_func=lambda x: t(f"type_{x}"))
         aliases_text = right.text_input(t("field_aliases"), help=t("new_aliases_help"))
+        decentralized = st.checkbox(t("field_decentralized"), help=t("field_decentralized_help"))
         note = st.text_area(t("field_note"), help=t("field_note_help"), height=80)
         confirm = st.checkbox(t("confirm_distinct"))
         contact = contact_fields(nonce)
@@ -249,6 +255,7 @@ else:  # new_society
             "code": code,
             "country": country,
             "type": kind_of,
+            "decentralized": decentralized,
             "institution": {"name": clean(institution_name), "acronym": clean(institution_acronym)},
             "society": {"name": society_name, "acronym": clean(society_acronym)},
             "aliases": split_aliases(aliases_text),

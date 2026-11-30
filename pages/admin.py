@@ -16,7 +16,7 @@ state.setdefault("admin_nonce", 0)
 
 KINDS = ["alias", "correction", "verify", "new_society"]
 FIELD_LABELS = {
-    "code": "field_code", "country": "field_country", "type": "field_type",
+    "code": "field_code", "country": "field_country", "type": "field_type", "decentralized": "field_decentralized",
     "society.name": "field_society_name", "society.acronym": "field_society_acronym",
     "institution.name": "field_institution_name", "institution.acronym": "field_institution_acronym",
 }
@@ -61,6 +61,8 @@ def flash(kind: str, text: str):
 
 
 def show_value(field: str, value) -> str:
+    if field == "decentralized":
+        return t("yes") if value else t("no")
     if field == "type" and value in TYPES:
         return t(f"type_{value}")
     return md_escape(str(value)) if value else "—"
@@ -100,6 +102,7 @@ def suggestion_body(sg: dict):
                 ("field_institution_name", rec["institution"]["name"]),
                 ("field_institution_acronym", rec["institution"]["acronym"]),
                 ("field_country", rec["country"]), ("field_type", t(f"type_{rec['type']}")),
+                ("field_decentralized", t("yes") if rec.get("decentralized") else t("no")),
                 ("field_aliases", ", ".join(rec.get("aliases", [])))]
         st.markdown("\n".join(f"- {t(k)}: {md_escape(v) if v else '—'}" for k, v in rows))
 
@@ -152,7 +155,7 @@ def society_editor():
     choice = st.selectbox(t("target_society"), options, key="admin_select",
                           format_func=lambda c: t("admin_new_society") if c == NEW else society_label(c))
     current = by_code.get(choice)
-    blank = {"code": "", "country": "", "type": "universidad", "verified": False, "aliases": [],
+    blank = {"code": "", "country": "", "type": "universidad", "verified": False, "decentralized": False, "aliases": [],
              "society": {"name": "", "acronym": ""}, "institution": {"name": "", "acronym": ""}}
     rec = current or blank
 
@@ -170,12 +173,16 @@ def society_editor():
                                  format_func=lambda x: t(f"type_{x}"))
         aliases = right.text_input(t("field_aliases"), value=", ".join(rec.get("aliases", [])),
                                    help=t("new_aliases_help"))
-        verified = st.checkbox(t("verified"), value=rec["verified"])
+        flag_left, flag_right = st.columns(2)
+        decentralized = flag_left.checkbox(t("field_decentralized"), value=bool(rec.get("decentralized")),
+                                           help=t("field_decentralized_help"))
+        verified = flag_right.checkbox(t("verified"), value=rec["verified"])
         saved = st.form_submit_button(t("admin_save"), type="primary", icon=":material/save:")
 
     if saved:
         record = {
             "code": clean(code), "country": clean(country or ""), "type": kind_of, "verified": verified,
+            "decentralized": decentralized,
             "society": {"name": clean(society_name), "acronym": clean(society_acronym)},
             "institution": {"name": clean(institution_name), "acronym": clean(institution_acronym)},
             "aliases": split_aliases(aliases),

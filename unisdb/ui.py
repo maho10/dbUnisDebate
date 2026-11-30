@@ -47,6 +47,8 @@ def country_label(country: str, count: int) -> str:
 def society_row(society: dict, matched: str = ""):
     name, institution = society["society"]["name"], society["institution"]["name"]
     parts = [f"**{name}**", f":blue-background[{_escape(society['code'])}]", f":gray[{t('type_' + society['type'])}]"]
+    if society.get("decentralized"):
+        parts.append(f":orange[:material/hub: {t('decentralized')}]")
     if society["verified"]:
         parts.append(f":green[:material/verified: {t('verified')}]")
 
