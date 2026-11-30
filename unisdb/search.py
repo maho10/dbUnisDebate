@@ -5,6 +5,7 @@ from rapidfuzz import fuzz
 from unisdb.text import compact, normalize
 
 MIN_SCORE = 70
+PREFIX_SCORE = 90  # "tec" -> "TEC CEM", "UDD" -> "UDD-Concepción"
 
 
 @dataclass
@@ -24,7 +25,9 @@ def _search_keys(society: dict) -> list[tuple[str, bool]]:
 
 def _score(query: str, key: str, is_short: bool) -> float:
     if is_short:
-        return fuzz.ratio(compact(query), compact(key))
+        q, k = compact(query), compact(key)
+        score = fuzz.ratio(q, k)
+        return max(score, PREFIX_SCORE) if len(q) >= 2 and k.startswith(q) else score
     q, k = normalize(query, drop_stopwords=True), normalize(key, drop_stopwords=True)
     return max(fuzz.token_set_ratio(q, k), fuzz.ratio(q, k))
 
@@ -37,6 +40,9 @@ def search(query: str, societies: list[dict], limit: int = 20) -> list[Match]:
         best = max(((_score(query, key, short), key) for key, short in _search_keys(society)), default=(0, ""))
         if best[0] >= MIN_SCORE:
             matches.append(Match(society, best[0], best[1]))
+    # Ties are common (token_set_ratio gives 100 to any key containing the query), so break them
+    # by how closely the full query matches the society's closest key.
     q = normalize(query)
-    matches.sort(key=lambda m: (-m.score, -fuzz.ratio(q, normalize(m.society["society"]["name"]))))
+    closeness = {id(m): max(fuzz.ratio(q, normalize(k)) for k, _ in _search_keys(m.society)) for m in matches}
+    matches.sort(key=lambda m: (-m.score, -closeness[id(m)], m.matched != m.society["code"]))
     return matches[:limit]
