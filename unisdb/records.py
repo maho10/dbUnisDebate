@@ -1,5 +1,8 @@
 """Rules about society records shared by the public pages and the admin page."""
-from unisdb.text import clean, compact
+import csv
+import io
+
+from unisdb.text import clean, compact, normalize
 
 TYPES = ["universidad", "escolar", "independiente"]
 
@@ -38,3 +41,17 @@ def code_owner(code: str, societies: list[dict], exclude: str = "") -> dict | No
     """The society (other than `exclude`) whose main code is `code`. Main codes must be unique."""
     target = compact(code)
     return next((s for s in societies if s["code"] != exclude and compact(s["code"]) == target), None)
+
+
+def institutions_csv(societies: list[dict]) -> bytes:
+    """Institutions list as CSV (name,region,code): society name, country and preferred code.
+
+    Encoded as UTF-8 with a BOM: every character (ñ, í, ü, 中, ع...) is kept as-is, and the BOM is what
+    makes Excel read the file as UTF-8 instead of guessing the Windows codepage and garbling accents.
+    """
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["name", "region", "code"])
+    for s in sorted(societies, key=lambda s: normalize(s["society"]["name"])):
+        writer.writerow([s["society"]["name"], s["country"], s["code"]])
+    return out.getvalue().encode("utf-8-sig")

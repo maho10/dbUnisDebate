@@ -6,7 +6,7 @@ import streamlit as st
 from unisdb import admin_ops
 from unisdb.auth import logout, require_admin
 from unisdb.i18n import t
-from unisdb.records import TYPES, other_codes, split_aliases
+from unisdb.records import TYPES, institutions_csv, other_codes, split_aliases
 from unisdb.text import clean
 from unisdb.ui import md_escape
 
@@ -218,8 +218,12 @@ def society_editor():
 
     st.divider()
     backup = json.dumps(sorted(societies, key=lambda s: s["code"]), ensure_ascii=False, indent=2, default=str)
-    st.download_button(t("admin_backup"), backup, file_name=f"societies-{datetime.now():%Y%m%d}.json",
-                       mime="application/json", icon=":material/download:")
+    buttons = st.container(horizontal=True)
+    buttons.download_button(t("admin_backup"), backup, file_name=f"societies-{datetime.now():%Y%m%d}.json",
+                            mime="application/json", icon=":material/download:")
+    buttons.download_button(t("download_csv"), institutions_csv(societies), help=t("download_csv_help"),
+                            file_name=f"institutions-{datetime.now():%Y%m%d}.csv", mime="text/csv; charset=utf-8",
+                            icon=":material/table_view:")
 
 
 # --- History ----------------------------------------------------------------------------------------

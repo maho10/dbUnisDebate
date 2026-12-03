@@ -3,7 +3,7 @@ from collections import Counter
 import streamlit as st
 
 from unisdb.i18n import t
-from unisdb.records import TYPES
+from unisdb.records import TYPES, institutions_csv
 from unisdb.search import search
 from unisdb.text import normalize
 from unisdb.ui import add_info_footer, country_label, societies_or_stop, society_row
@@ -73,5 +73,11 @@ else:
     st.caption(t("showing_all", count=len(pool)))
     for s in sorted(pool, key=lambda s: normalize(s["society"]["name"])):
         society_row(s)
+
+# Exports exactly what is listed above (search and filters applied).
+listed = [m.society for m in matches] if query.strip() else pool
+if listed:
+    st.download_button(t("download_csv"), institutions_csv(listed), file_name="institutions.csv", mime="text/csv; charset=utf-8",
+                       help=t("download_csv_help"), icon=":material/download:")
 
 add_info_footer()
